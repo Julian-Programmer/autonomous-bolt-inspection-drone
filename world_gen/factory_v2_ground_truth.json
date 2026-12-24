@@ -1,0 +1,757 @@
+{
+  "world": "factory_v2",
+  "layout": "showcase",
+  "generated": "2026-12-15 20:30:10",
+  "frames": "ENU = Gazebo world (x fwd from pad, y left, z up). NED = PX4 local (N = y_enu, E = x_enu, D = -z_enu), valid if spherical heading_deg = 0 and the vehicle starts on the pad at the origin.",
+  "spherical_heading_deg": null,
+  "launch_pad_enu": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "boards": [
+    {
+      "key": "center",
+      "panel_model": "inspection_panel",
+      "mount": "gantry",
+      "board_size_m": {
+        "width": 0.25,
+        "height": 0.1,
+        "thickness": 0.005
+      },
+      "bolt_numbering": "01-06 top row, 07-12 bottom row, counted from the red bar (viewer's left)",
+      "center_enu": [
+        16.0,
+        0.0,
+        6.0
+      ],
+      "center_ned": [
+        0.0,
+        16.0,
+        -6.0
+      ],
+      "yaw_enu_rad": 0.0,
+      "outward_normal_enu": [
+        -1.0,
+        0.0,
+        0
+      ],
+      "inspection_viewpoint": {
+        "standoff_m": 1.0,
+        "position_enu": [
+          15.0,
+          0.0,
+          6.0
+        ],
+        "position_ned": [
+          0.0,
+          15.0,
+          -6.0
+        ],
+        "heading_enu_rad": 0.0,
+        "yaw_ned_rad": 1.5708
+      },
+      "bolts": [
+        {
+          "name": "m12_bolt_01",
+          "row": 1,
+          "col": 1,
+          "head_center_enu": [
+            15.9913,
+            0.1,
+            6.02
+          ],
+          "head_center_ned": [
+            0.1,
+            15.9913,
+            -6.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "m12_bolt_02",
+          "row": 1,
+          "col": 2,
+          "head_center_enu": [
+            15.9913,
+            0.06,
+            6.02
+          ],
+          "head_center_ned": [
+            0.06,
+            15.9913,
+            -6.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "m12_bolt_03",
+          "row": 1,
+          "col": 3,
+          "head_center_enu": [
+            15.9913,
+            0.02,
+            6.02
+          ],
+          "head_center_ned": [
+            0.02,
+            15.9913,
+            -6.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "m12_bolt_04",
+          "row": 1,
+          "col": 4,
+          "head_center_enu": [
+            15.9913,
+            -0.02,
+            6.02
+          ],
+          "head_center_ned": [
+            -0.02,
+            15.9913,
+            -6.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "m12_bolt_05",
+          "row": 1,
+          "col": 5,
+          "head_center_enu": [
+            15.9913,
+            -0.06,
+            6.02
+          ],
+          "head_center_ned": [
+            -0.06,
+            15.9913,
+            -6.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "m12_bolt_06",
+          "row": 1,
+          "col": 6,
+          "head_center_enu": [
+            15.9913,
+            -0.1,
+            6.02
+          ],
+          "head_center_ned": [
+            -0.1,
+            15.9913,
+            -6.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "m12_bolt_07",
+          "row": 2,
+          "col": 1,
+          "head_center_enu": [
+            15.9913,
+            0.1,
+            5.98
+          ],
+          "head_center_ned": [
+            0.1,
+            15.9913,
+            -5.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "m12_bolt_08",
+          "row": 2,
+          "col": 2,
+          "head_center_enu": [
+            15.9913,
+            0.06,
+            5.98
+          ],
+          "head_center_ned": [
+            0.06,
+            15.9913,
+            -5.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "m12_bolt_09",
+          "row": 2,
+          "col": 3,
+          "head_center_enu": [
+            15.9913,
+            0.02,
+            5.98
+          ],
+          "head_center_ned": [
+            0.02,
+            15.9913,
+            -5.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "m12_bolt_10",
+          "row": 2,
+          "col": 4,
+          "head_center_enu": [
+            15.9913,
+            -0.02,
+            5.98
+          ],
+          "head_center_ned": [
+            -0.02,
+            15.9913,
+            -5.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "m12_bolt_11",
+          "row": 2,
+          "col": 5,
+          "head_center_enu": [
+            15.9913,
+            -0.06,
+            5.98
+          ],
+          "head_center_ned": [
+            -0.06,
+            15.9913,
+            -5.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "m12_bolt_12",
+          "row": 2,
+          "col": 6,
+          "head_center_enu": [
+            15.9913,
+            -0.1,
+            5.98
+          ],
+          "head_center_ned": [
+            -0.1,
+            15.9913,
+            -5.98
+          ],
+          "loose": false
+        }
+      ]
+    },
+    {
+      "key": "left",
+      "panel_model": "inspection_left_inspection_panel",
+      "mount": "column",
+      "board_size_m": {
+        "width": 0.25,
+        "height": 0.1,
+        "thickness": 0.005
+      },
+      "bolt_numbering": "01-06 top row, 07-12 bottom row, counted from the red bar (viewer's left)",
+      "center_enu": [
+        12.0,
+        9.0,
+        5.0
+      ],
+      "center_ned": [
+        9.0,
+        12.0,
+        -5.0
+      ],
+      "yaw_enu_rad": 0.0,
+      "outward_normal_enu": [
+        -1.0,
+        0.0,
+        0
+      ],
+      "inspection_viewpoint": {
+        "standoff_m": 1.0,
+        "position_enu": [
+          11.0,
+          9.0,
+          5.0
+        ],
+        "position_ned": [
+          9.0,
+          11.0,
+          -5.0
+        ],
+        "heading_enu_rad": 0.0,
+        "yaw_ned_rad": 1.5708
+      },
+      "bolts": [
+        {
+          "name": "inspection_left_m12_bolt_01",
+          "row": 1,
+          "col": 1,
+          "head_center_enu": [
+            11.9913,
+            9.1,
+            5.02
+          ],
+          "head_center_ned": [
+            9.1,
+            11.9913,
+            -5.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_left_m12_bolt_02",
+          "row": 1,
+          "col": 2,
+          "head_center_enu": [
+            11.9913,
+            9.06,
+            5.02
+          ],
+          "head_center_ned": [
+            9.06,
+            11.9913,
+            -5.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_left_m12_bolt_03",
+          "row": 1,
+          "col": 3,
+          "head_center_enu": [
+            11.9913,
+            9.02,
+            5.02
+          ],
+          "head_center_ned": [
+            9.02,
+            11.9913,
+            -5.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_left_m12_bolt_04",
+          "row": 1,
+          "col": 4,
+          "head_center_enu": [
+            11.9913,
+            8.98,
+            5.02
+          ],
+          "head_center_ned": [
+            8.98,
+            11.9913,
+            -5.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_left_m12_bolt_05",
+          "row": 1,
+          "col": 5,
+          "head_center_enu": [
+            11.9913,
+            8.94,
+            5.02
+          ],
+          "head_center_ned": [
+            8.94,
+            11.9913,
+            -5.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_left_m12_bolt_06",
+          "row": 1,
+          "col": 6,
+          "head_center_enu": [
+            11.9913,
+            8.9,
+            5.02
+          ],
+          "head_center_ned": [
+            8.9,
+            11.9913,
+            -5.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_left_m12_bolt_07",
+          "row": 2,
+          "col": 1,
+          "head_center_enu": [
+            11.9913,
+            9.1,
+            4.98
+          ],
+          "head_center_ned": [
+            9.1,
+            11.9913,
+            -4.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_left_m12_bolt_08",
+          "row": 2,
+          "col": 2,
+          "head_center_enu": [
+            11.9913,
+            9.06,
+            4.98
+          ],
+          "head_center_ned": [
+            9.06,
+            11.9913,
+            -4.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_left_m12_bolt_09",
+          "row": 2,
+          "col": 3,
+          "head_center_enu": [
+            11.9913,
+            9.02,
+            4.98
+          ],
+          "head_center_ned": [
+            9.02,
+            11.9913,
+            -4.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_left_m12_bolt_10",
+          "row": 2,
+          "col": 4,
+          "head_center_enu": [
+            11.9913,
+            8.98,
+            4.98
+          ],
+          "head_center_ned": [
+            8.98,
+            11.9913,
+            -4.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_left_m12_bolt_11",
+          "row": 2,
+          "col": 5,
+          "head_center_enu": [
+            11.9913,
+            8.94,
+            4.98
+          ],
+          "head_center_ned": [
+            8.94,
+            11.9913,
+            -4.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_left_m12_bolt_12",
+          "row": 2,
+          "col": 6,
+          "head_center_enu": [
+            11.9913,
+            8.9,
+            4.98
+          ],
+          "head_center_ned": [
+            8.9,
+            11.9913,
+            -4.98
+          ],
+          "loose": false
+        }
+      ]
+    },
+    {
+      "key": "right",
+      "panel_model": "inspection_right_inspection_panel",
+      "mount": "piperack",
+      "board_size_m": {
+        "width": 0.25,
+        "height": 0.1,
+        "thickness": 0.005
+      },
+      "bolt_numbering": "01-06 top row, 07-12 bottom row, counted from the red bar (viewer's left)",
+      "center_enu": [
+        22.0,
+        -9.0,
+        7.0
+      ],
+      "center_ned": [
+        -9.0,
+        22.0,
+        -7.0
+      ],
+      "yaw_enu_rad": -1.5708,
+      "outward_normal_enu": [
+        -0.0,
+        1.0,
+        0
+      ],
+      "inspection_viewpoint": {
+        "standoff_m": 1.0,
+        "position_enu": [
+          22.0,
+          -8.0,
+          7.0
+        ],
+        "position_ned": [
+          -8.0,
+          22.0,
+          -7.0
+        ],
+        "heading_enu_rad": -1.5708,
+        "yaw_ned_rad": 3.1416
+      },
+      "bolts": [
+        {
+          "name": "inspection_right_m12_bolt_01",
+          "row": 1,
+          "col": 1,
+          "head_center_enu": [
+            22.1,
+            -8.9913,
+            7.02
+          ],
+          "head_center_ned": [
+            -8.9913,
+            22.1,
+            -7.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_right_m12_bolt_02",
+          "row": 1,
+          "col": 2,
+          "head_center_enu": [
+            22.06,
+            -8.9913,
+            7.02
+          ],
+          "head_center_ned": [
+            -8.9913,
+            22.06,
+            -7.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_right_m12_bolt_03",
+          "row": 1,
+          "col": 3,
+          "head_center_enu": [
+            22.02,
+            -8.9913,
+            7.02
+          ],
+          "head_center_ned": [
+            -8.9913,
+            22.02,
+            -7.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_right_m12_bolt_04",
+          "row": 1,
+          "col": 4,
+          "head_center_enu": [
+            21.98,
+            -8.9913,
+            7.02
+          ],
+          "head_center_ned": [
+            -8.9913,
+            21.98,
+            -7.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_right_m12_bolt_05",
+          "row": 1,
+          "col": 5,
+          "head_center_enu": [
+            21.94,
+            -8.9913,
+            7.02
+          ],
+          "head_center_ned": [
+            -8.9913,
+            21.94,
+            -7.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_right_m12_bolt_06",
+          "row": 1,
+          "col": 6,
+          "head_center_enu": [
+            21.9,
+            -8.9913,
+            7.02
+          ],
+          "head_center_ned": [
+            -8.9913,
+            21.9,
+            -7.02
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_right_m12_bolt_07",
+          "row": 2,
+          "col": 1,
+          "head_center_enu": [
+            22.1,
+            -8.9913,
+            6.98
+          ],
+          "head_center_ned": [
+            -8.9913,
+            22.1,
+            -6.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_right_m12_bolt_08",
+          "row": 2,
+          "col": 2,
+          "head_center_enu": [
+            22.06,
+            -8.9913,
+            6.98
+          ],
+          "head_center_ned": [
+            -8.9913,
+            22.06,
+            -6.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_right_m12_bolt_09",
+          "row": 2,
+          "col": 3,
+          "head_center_enu": [
+            22.02,
+            -8.9913,
+            6.98
+          ],
+          "head_center_ned": [
+            -8.9913,
+            22.02,
+            -6.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_right_m12_bolt_10",
+          "row": 2,
+          "col": 4,
+          "head_center_enu": [
+            21.98,
+            -8.9913,
+            6.98
+          ],
+          "head_center_ned": [
+            -8.9913,
+            21.98,
+            -6.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_right_m12_bolt_11",
+          "row": 2,
+          "col": 5,
+          "head_center_enu": [
+            21.94,
+            -8.9913,
+            6.98
+          ],
+          "head_center_ned": [
+            -8.9913,
+            21.94,
+            -6.98
+          ],
+          "loose": false
+        },
+        {
+          "name": "inspection_right_m12_bolt_12",
+          "row": 2,
+          "col": 6,
+          "head_center_enu": [
+            21.9,
+            -8.9913,
+            6.98
+          ],
+          "head_center_ned": [
+            -8.9913,
+            21.9,
+            -6.98
+          ],
+          "loose": false
+        }
+      ]
+    }
+  ],
+  "uwb_anchors": [
+    {
+      "name": "A1",
+      "pos": [
+        -4.0,
+        15.2,
+        10.0
+      ]
+    },
+    {
+      "name": "A2",
+      "pos": [
+        -4.0,
+        -15.2,
+        2.5
+      ]
+    },
+    {
+      "name": "A3",
+      "pos": [
+        36.0,
+        15.2,
+        3.0
+      ]
+    },
+    {
+      "name": "A4",
+      "pos": [
+        28.0,
+        -15.2,
+        10.0
+      ]
+    }
+  ],
+  "uwb_anchors_frame": "Gazebo ENU (x forward from the pad, y left, z up), metres"
+}
