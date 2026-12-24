@@ -2,7 +2,7 @@
 """
 gz_gui.py - open the Gazebo window for the running simulation and follow the drone.
 
-Started in the background by start_sim.sh. It
+Started in the background by start_sim_v3.sh. It
   1. waits until the drone exists in Gazebo (PX4 may still be building),
   2. opens `gz sim -g` with tools/gui_drone.config (3D view + "Drone camera" panel),
      falling back to Gazebo's default layout if that config fails,
@@ -34,7 +34,7 @@ def gz_service(service, reqtype, reptype, req):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--world", default="factory_v2")
+    ap.add_argument("--world", default="factory_v3")
     ap.add_argument("--model", default="x500_mono_cam_0")
     ap.add_argument("--offset", type=float, nargs=3, default=[-2.5, 0.0, 1.2], help="follow offset x y z (m)")
     ap.add_argument("--wait", type=float, default=600, help="max s to wait for the simulation")

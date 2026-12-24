@@ -40,7 +40,7 @@ sys.path.insert(0, str(HERE))
 os.environ.setdefault("GZ_IP", "127.0.0.1")
 
 from board_align import annotate, detect, frame_centre_dot          # noqa: E402
-from gz_truth import TruthReader, image_stamp                  # noqa: E402
+from gz_truth import TruthReader                  # noqa: E402
 from teleop_mav import find_image_topic           # noqa: E402
 
 
@@ -61,7 +61,6 @@ class FrameSource:
 
     def __init__(self, topic):
         self.topic, self.lock, self.latest, self.count, self.stop = topic, threading.Lock(), None, 0, False
-        self.stamp, self.t_recv = None, 0.0          # of the frame last returned by get()
         self.backend = self._try_transport() or self._start_cli()
 
     def _try_transport(self):
@@ -77,8 +76,7 @@ class FrameSource:
 
         def cb(msg):
             with self.lock:
-                self.latest = (msg.width, msg.height, msg.step, bytes(msg.data), "",
-                               msg.header.stamp.sec + msg.header.stamp.nsec * 1e-9, time.time())
+                self.latest = (msg.width, msg.height, msg.step, bytes(msg.data), "")
                 self.count += 1
         if not self.node.subscribe(Image, self.topic, cb):
             return None
@@ -96,9 +94,6 @@ class FrameSource:
         fmt_re = re.compile(rb"^pixel_format_type:\s*(\S+)", re.M)
         data_re = re.compile(rb"^data:\s*(.+)$", re.M)
         while not self.stop:
-            if getattr(self, "paused", False):                 # vision tracker: nothing to look at
-                time.sleep(0.1)
-                continue
             try:
                 out = subprocess.check_output(["gz", "topic", "-e", "-n", "1", "-t", self.topic],
                                               stderr=subprocess.DEVNULL, timeout=10)
@@ -109,7 +104,6 @@ class FrameSource:
             fm, dm = fmt_re.search(out), data_re.search(out)
             if fm and dm and {"width", "height", "step"} <= fields.keys():
                 fields["fmt"], fields["data"] = fm.group(1).decode(), dm.group(0)
-                fields["stamp"], fields["t_recv"] = image_stamp(out), time.time()
                 with self.lock:
                     self.latest = fields
                     self.count += 1
@@ -121,12 +115,11 @@ class FrameSource:
         if item is None:
             return None
         if isinstance(item, tuple):
-            w, h, step, raw, fmt, self.stamp, self.t_recv = item
+            w, h, step, raw, fmt = item
         else:
             d = item["data"].strip()
             raw = __import__("codecs").escape_decode(d[d.index(b'"') + 1:d.rindex(b'"')])[0]
             w, h, step, fmt = item["width"], item["height"], item["step"], item["fmt"]
-            self.stamp, self.t_recv = item["stamp"], item["t_recv"]
         if len(raw) < step * h:
             return None
         return to_bgr(w, h, step, raw, fmt)
@@ -200,7 +193,7 @@ def hud(img, lines, y0):
 
 def main():
     ap = argparse.ArgumentParser(description="Live drone camera with board detection overlay")
-    ap.add_argument("--world", default="factory_v2")
+    ap.add_argument("--world", default="factory_v3")
     ap.add_argument("--model", default="x500_mono_cam_0")
     ap.add_argument("--record", action="store_true", help="save an .mp4 in ~/capstone_sim/videos")
     ap.add_argument("--scale", type=float, default=0.75, help="window size factor")
@@ -241,7 +234,6 @@ def main():
         if det is not None:
             img = annotate(img, det)
         else:
-            c = (img.shape[1] // 2, img.shape[0] // 2)
             frame_centre_dot(img)
             hud(img, [("no board in view", (0, 200, 255))], 24)
 

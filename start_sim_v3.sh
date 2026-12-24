@@ -1,7 +1,7 @@
 #!/bin/bash
 # start_sim_v3.sh - start the smaller factory_v3 world (corner origin) and open the Gazebo window following the drone.
 # Usage (Mac Terminal):  ~/capstone_sim/start_sim_v3.sh
-# The drone spawns on the H pad at ENU (8, 12); PX4's local origin is the pad, as in factory_v2.
+# The drone spawns on the H pad at ENU (8, 12); PX4's local origin is the pad.
 cd ~/PX4-Autopilot || exit 1
 # Fresh start every time: Ctrl+C stops PX4 but Gazebo's world keeps running in the background, and a new
 # start re-attaches to it (the drone then starts where it last landed). Stop any leftover simulation first.

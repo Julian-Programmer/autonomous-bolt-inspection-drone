@@ -69,7 +69,6 @@ M = mavutil.mavlink
 os.environ.setdefault("GZ_IP", "127.0.0.1")      # see teleop_mav.py: gz discovery on localhost
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from vision_link import PORT_STATUS, PORT_VEL, Link   # noqa: E402
 import board_align                       # noqa: E402  (camera pose from a detection)
 RATE_HZ = 20
 TYPE_MASK_POS_YAW = 0b0000_1001_1111_1000          # position + yaw, ignore vel/acc/yaw-rate
@@ -80,7 +79,6 @@ PROP_REACH = 0.30                        # front propeller tips ahead of the dro
                                          # + 10" prop radius 0.127 m; estimate)
 MIN_CAM_DIST = 0.35                      # never bring the camera closer than this (camera is 0.12 m ahead of the
                                          # centre -> props stay >= ~0.17 m from the board)
-CAM_LOST_S = 1.0                         # close-up: no camera fix for this long -> retreat
 CRASH_TILT, CRASH_YAW = math.radians(60), math.radians(35)   # never reached in a normal flight
 BLIND_MIN_DIST = 0.70                    # without the camera, UWB error (95 % ~0.4 m) decides: props + error + margin
 IMG_W, IMG_H = 1280, 960                         # mono_cam image size (px)
@@ -97,7 +95,7 @@ class Abort(Exception):
 
 
 class BoardLost(Exception):
-    """Close to a board and the camera no longer confirms the distance: retreat."""
+    """Close to a board and the much closer than planned: retreat."""
 
 
 class Vehicle:
@@ -121,9 +119,7 @@ class Vehicle:
         self.phase = "init"
         self.roll = self.pitch = 0.0
         self.hist = deque(maxlen=600)   # 30 s of (time, pos, yaw, true pos, true yaw): pose at the moment of a photo
-        self.truth, self.guard, self.crash_alt, self.n_bad = None, None, None, 0
-        self.link = Link(PORT_STATUS, PORT_VEL)
-        self.vision = None              # (time received, camera-fix age, distance to the board)
+        self.truth, self.crash_alt, self.n_bad = None, None, 0
         self.t0 = time.time()
 
     def gcs_heartbeat(self):
@@ -141,7 +137,6 @@ class Vehicle:
             t = m.get_type()
             if t == "LOCAL_POSITION_NED":
                 self.pos, self.vel = (m.x, m.y, m.z), (m.vx, m.vy, m.vz)
-                self.link.send(t=time.time(), vn=m.vx, ve=m.vy)
             elif t == "ATTITUDE":
                 self.yaw, self.roll, self.pitch = m.yaw, m.roll, m.pitch
             elif t == "HEARTBEAT" and m.get_srcComponent() == 1 and m.type != M.MAV_TYPE_GCS:
@@ -193,10 +188,6 @@ class Vehicle:
             tr = self.truth if self.truth and self.truth.fresh() else None
             self.hist.append((time.time(), self.pos, self.yaw, tr and tr.pos, tr and tr.yaw))
             self.check_crash()
-        for m in self.link.recv():
-            self.vision = (time.time(), m["age"], m["dist"])
-        if self.guard:
-            self.guard()
         time.sleep(max(0.0, 1.0 / RATE_HZ - (time.time() - t_start)))
 
     def wait_until(self, cond, timeout, what):
@@ -224,7 +215,7 @@ class Mission:
         self.a = a
         gt = json.loads(Path(a.ground_truth).expanduser().read_text())
         boards = {b["key"]: b for b in gt["boards"]}
-        self.world = gt.get("world", "factory_v2")
+        self.world = gt.get("world", "factory_v3")
         self.boards = [boards[k] for k in a.order]
         self.out = Path(a.out_dir).expanduser() / datetime.now().strftime("mission_%Y%m%d_%H%M%S")
         self.alt0 = 0.0                       # floor reference, set on the pad
@@ -399,19 +390,7 @@ class Mission:
                   + (f" | true camera error {truth['cam_err_m'] * 100:.1f} cm" if truth else ""))
         return det
 
-    def close_guard(self, v):
-        """Active during the close-up when the camera feeds PX4 (virtual_uwb.py --vision)."""
-        if v.vision is None:                                     # camera not feeding PX4: nothing to check
-            return
-        t, age, dist = v.vision
-        age += time.time() - t
-        if age > CAM_LOST_S:
-            raise BoardLost(f"no camera fix for {age:.1f} s")
-        if dist is not None and dist < MIN_CAM_DIST:
-            raise BoardLost(f"camera only {dist:.2f} m from the board (limit {MIN_CAM_DIST} m)")
-
     def retreat(self, v, board, why):
-        v.guard = None
         print(f"   !! {why} - retreating")
         pn, pe, _ = v.pos
         v.sp = [pn, pe, v.sp[2], v.sp[3]]                        # stop here, then straight back from the board
@@ -550,8 +529,6 @@ class Mission:
     def closeup(self, v, board, res):
         """Move in from the overview distance and take the close-up photo."""
         a, key = self.a, board["key"]
-        if a.align:
-            v.guard = lambda: self.close_guard(v)
         cu = a.closeup                                          # close-up distance actually flown
         if a.align:
             conv, its = False, 0
@@ -612,7 +589,6 @@ class Mission:
             except BoardLost as why:
                 res["closeup_abort"] = str(why)
                 self.retreat(v, board, why)
-            v.guard = None
             n, e, d, yaw = self.viewpoint(board, self.far)               # back off before climbing
             self.goto(v, f"back off {key}", n, e, -d, yaw, 0.3)
         for k in ("coarse", "closeup"):
@@ -688,7 +664,6 @@ class Mission:
 
     def land(self, v):
         v.phase = "land"
-        v.guard = None
         v.sp = None                                         # stop OFFBOARD stream; PX4 takes over
         v.cmd(M.MAV_CMD_NAV_LAND)
         try:
@@ -701,7 +676,7 @@ class Mission:
 def main():
     ap = argparse.ArgumentParser(description="Autonomous bolt-inspection mission (PX4 SITL, MAVLink)")
     ap.add_argument("--url", default="udpin:0.0.0.0:14540")
-    ap.add_argument("--ground-truth", default="~/capstone_sim/world_gen/factory_v2_ground_truth.json")
+    ap.add_argument("--ground-truth", default="~/capstone_sim/world_gen/factory_v3_ground_truth.json")
     ap.add_argument("--order", nargs="+", default=["left", "center", "right"])
     ap.add_argument("--cruise-alt", type=float, default=7.5, help="transit altitude (m)")
     ap.add_argument("--speed", type=float, default=1.5, help="horizontal speed (m/s)")

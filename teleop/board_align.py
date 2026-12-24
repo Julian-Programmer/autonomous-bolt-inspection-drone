@@ -8,7 +8,7 @@ Board (2026-12-18 layout, real prototype + world_gen/gen_factory_v3.py): white p
 between bolt columns 3 and 4, with a short tab on its LEFT side at mid-height. The tab gives the
 orientation: the side it points to is the board's left (bolt 01 = top row, left end). An upside-down
 board (tab pointing right in the image) is detected and handled.
-Older layout (factory_v2): red/yellow bar along the plate's left edge - still recognised.
+Older board layout: red/yellow bar along the plate's left edge - still recognised.
 
 Camera (PX4 model mono_cam): 1280 x 960 px, horizontal FOV 1.74 rad -> fx = fy ~ 539 px,
 mounted 0.12 m forward, 0.03 m left, 0.242 m up from the drone's origin, looking forward.
@@ -246,13 +246,6 @@ def camera_pose_world(det, board):
     cam = c + to_world(cam_obj)
     fwd = to_world(R[2, :])                              # camera optical axis in the world
     return cam, math.atan2(fwd[1], fwd[0])
-
-
-def drone_from_camera(cam_enu, yaw_enu, cam_flu=(0.12, 0.03, 0.242)):
-    """Drone origin (ENU) from the camera position, camera offset given in the body (forward, left, up)."""
-    f, l, u = cam_flu
-    c, s = math.cos(yaw_enu), math.sin(yaw_enu)
-    return np.array([cam_enu[0] - f * c + l * s, cam_enu[1] - f * s - l * c, cam_enu[2] - u])
 
 
 def correction(det, distance, use_yaw=True):

@@ -25,6 +25,8 @@ from pathlib import Path
 from pymavlink import mavutil
 from serial import SerialException
 
+from baro_test import alt_from_pressure
+
 RATE_HZ = 20
 OUT_DIR = Path(__file__).resolve().parent / "baro_logs"
 
@@ -63,10 +65,6 @@ def connect(port_arg):
             print(f"   port not ready ({err}) - retrying")
         time.sleep(3)
     sys.exit("Could not connect. Unplug, wait 5 s, plug in again, wait 10 s, then start this again.")
-
-
-def alt_from_pressure(p, p0):
-    return 44330.0 * (1.0 - (p / p0) ** (1.0 / 5.255))
 
 
 def main():

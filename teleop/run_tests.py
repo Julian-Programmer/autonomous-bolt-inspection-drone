@@ -10,7 +10,7 @@ For every configuration it
 and writes one summary row per flight to tests/test_<time>/summary.csv
 (same columns as the "Pruebas" sheet).
 
-Needs: PX4 SITL + Gazebo running (factory_v2), the UWB EKF parameters set (see uwb/README.md),
+Needs: PX4 SITL + Gazebo running (factory_v3), the UWB EKF parameters set (see uwb/README.md),
 nothing else talking to port 14030 or 14540 (no teleop, no other virtual_uwb.py).
 
   python teleop/run_tests.py                       # all 8 flights (~20-25 min)
@@ -89,16 +89,11 @@ def main():
     ap.add_argument("--mission-args", default="", help="extra arguments for mission_mav.py, in quotes")
     ap.add_argument("--sigma", type=float, help="custom UWB range noise (m); runs one custom level 0 instead of --levels")
     ap.add_argument("--nlos", type=float, default=0.01, help="NLOS probability for --sigma")
-    ap.add_argument("--camera-hold", action="store_true",
-                    help="EXPERIMENTAL, crashed twice on 24 Dec: the camera replaces UWB in PX4 near the boards. Default: "
-                         "PX4 always flies on UWB and the camera only decides the next move (mission_mav.py)")
-    ap.add_argument("--no-camera-hold", action="store_true",
-                    help="now the default; kept so older commands still work")
     ap.add_argument("--real-baro", action="store_true",
                     help="replay the real Pixhawk barometer error (tools/baro_logs/baro_real_errors.csv) into PX4")
     ap.add_argument("--height", default="baro", choices=["baro", "baro+uwb", "uwb+baro", "baro+camera"],
                     help="label only: must match EKF2_EV_CTRL in PX4 (1 = baro, 3 = baro+uwb)")
-    ap.add_argument("--world", default="factory_v2", help="world name (factory_v2 or factory_v3)")
+    ap.add_argument("--world", default="factory_v3", help="Gazebo world name")
     ap.add_argument("--real-errors", action="store_true",
                     help="replay the range errors measured with the real anchors (uwb/uwb_real_errors.csv) "
                          "instead of the synthetic noise levels; runs one level 0")
@@ -140,8 +135,6 @@ def main():
                         ["--sigma", str(sigma), "--nlos-prob", str(nlos), "--rms-gate", f"{gate:.3f}"])
             if a.real_baro:
                 uwb_args += ["--baro-replay"]
-            if al and a.camera_hold and not a.no_camera_hold:  # experimental: camera replaces UWB near the boards
-                uwb_args += ["--vision"]
             uwb = subprocess.Popen([sys.executable, str(ROOT / "uwb" / "virtual_uwb.py"), "--world", a.world,
                                     *uwb_args, "--seed", str(a.seed)],
                                    stdout=open(out / f"{tag}_uwb.txt", "w"), stderr=subprocess.STDOUT,

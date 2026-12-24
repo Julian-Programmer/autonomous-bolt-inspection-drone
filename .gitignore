@@ -8,6 +8,7 @@ uwb/logs/
 *.sdf.bak
 
 # local backups
+_archivo/
 *.prev.*
 *.before_*.py
 

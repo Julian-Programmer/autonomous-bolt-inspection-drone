@@ -9,7 +9,6 @@ Keys (click the window first):
     z  -> re-zero altitude (use the current pressure as the reference)
     q  -> quit
 """
-import glob
 import statistics
 import sys
 import threading
@@ -20,22 +19,13 @@ import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 from pymavlink import mavutil
 
+from baro_test import alt_from_pressure, find_port
+
 WINDOW_S = 30.0      # seconds shown on the plots
 RATE_HZ = 20         # requested SCALED_PRESSURE rate
 BASELINE_S = 3.0     # initial zeroing time
 SMOOTH_S = 0.5       # moving-average window for the thick line
 NOISE_S = 2.0        # window for the noise estimate
-
-
-def find_port():
-    ports = sorted(glob.glob("/dev/tty.usbmodem*") + glob.glob("/dev/ttyACM*"))
-    if not ports:
-        sys.exit("No Pixhawk found. Data-capable USB cable? QGroundControl closed?")
-    return ports[0]
-
-
-def alt_from_pressure(p, p0):
-    return 44330.0 * (1.0 - (p / p0) ** (1.0 / 5.255))
 
 
 class BaroReader(threading.Thread):

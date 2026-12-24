@@ -45,6 +45,9 @@ from pathlib import Path
 
 from pymavlink import mavutil
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gz_truth import image_stamp         # noqa: E402
+
 M = mavutil.mavlink
 # PX4 starts Gazebo bound to localhost. Without this, `gz topic` in another terminal finds
 # no topics at all (Gazebo discovery). Inherited by the photo subprocess.
@@ -98,12 +101,6 @@ def decode_gz_image(message):
     hdr = struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0)
     return (b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", hdr) + _png_chunk(b"IDAT", zlib.compress(rows))
             + _png_chunk(b"IEND", b"")), (width, height)
-
-
-def image_stamp(msg):
-    """Simulation time at which the image was rendered (s), or None."""
-    from gz_truth import image_stamp as f
-    return f(msg)
 
 
 def find_image_topic(world):
@@ -378,7 +375,7 @@ def main():
     ap = argparse.ArgumentParser(description="PX4 keyboard teleop over MAVLink")
     ap.add_argument("--url", default="udpin:0.0.0.0:14540",
                     help="MAVLink connection (PX4 SITL offboard port 14540)")
-    ap.add_argument("--world", default="factory_v2", help="Gazebo world name (for the camera topic)")
+    ap.add_argument("--world", default="factory_v3", help="Gazebo world name (for the camera topic)")
     ap.add_argument("--photo-dir", default="~/capstone_sim/photos")
     ap.add_argument("--no-open", dest="open_photos", action="store_false",
                     help="do not open new photos in Preview (macOS)")

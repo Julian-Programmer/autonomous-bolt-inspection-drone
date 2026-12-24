@@ -1,5 +1,5 @@
 #!/bin/bash
-# Double-click: factory_v3 world + replayed real UWB range errors, 2 flights (centring off / on).
+# Double-click: one full test flight (3 boards, camera-guided) with the real UWB and barometer errors.
 # Opens the simulation in its own Terminal window, sets the GPS-off UWB parameters, then runs run_tests.py.
 cd "$HOME/capstone_sim" || exit 1
 export GZ_IP=127.0.0.1
@@ -14,7 +14,7 @@ fi
 echo "== 1/3 Starting PX4 + Gazebo (factory_v3) in a new window..."
 osascript -e 'tell application "Terminal" to do script "~/capstone_sim/start_sim_v3.sh"' >/dev/null
 
-echo "== 2/3 Waiting for PX4, then setting UWB parameters (GPS off, baro + UWB height)..."
+echo "== 2/3 Waiting for PX4, then setting UWB parameters (GPS off, barometer height)..."
 "$PY" - <<'PYEOF' || { read -n1 -p "Press any key to close..."; exit 1; }
 import time, sys
 from pymavlink import mavutil
@@ -22,8 +22,8 @@ m = mavutil.mavlink_connection("udpin:0.0.0.0:14540")
 if m.wait_heartbeat(timeout=240) is None:
     sys.exit("No heartbeat from PX4 after 4 min - check the simulation window.")
 time.sleep(8)
-want = {"EKF2_GPS_CTRL": 0, "EKF2_EV_CTRL": 3, "EKF2_HGT_REF": 0, "EKF2_EV_NOISE_MD": 1,
-        "EKF2_EVP_NOISE": 0.15, "EKF2_EV_DELAY": 30, "COM_ARM_WO_GPS": 1}
+want = {"EKF2_GPS_CTRL": 0, "EKF2_EV_CTRL": 1, "EKF2_HGT_REF": 0, "EKF2_EV_NOISE_MD": 0,
+        "EKF2_EVP_NOISE": 0.1, "EKF2_EV_DELAY": 30, "COM_ARM_WO_GPS": 1}
 ints = {"EKF2_GPS_CTRL", "EKF2_EV_CTRL", "EKF2_HGT_REF", "EKF2_EV_NOISE_MD", "COM_ARM_WO_GPS"}
 import struct
 enc = lambda v: struct.unpack("<f", struct.pack("<i", int(v)))[0]   # PX4 uses bytewise int encoding
@@ -48,8 +48,8 @@ for name, val in want.items():
 m.close()
 PYEOF
 
-echo "== 3/3 Flying the test series (real UWB errors, centring off + on, ~6-8 min)..."
-"$PY" teleop/run_tests.py --world factory_v3 --real-errors --height baro+uwb
+echo "== 3/3 Flying the test series (~5 min)..."
+"$PY" teleop/run_tests.py --real-errors --extra-noise --real-baro --height baro+camera --only on
 echo
 echo "Done. Results are in ~/capstone_sim/tests/ (newest folder, summary.csv)."
 read -n1 -p "Press any key to close..."

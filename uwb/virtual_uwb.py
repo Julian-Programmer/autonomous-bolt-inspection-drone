@@ -15,8 +15,8 @@ or the synthetic model (default; per anchor, per measurement, all adjustable):
   * Dropouts                3 % of ranges missing     (--drop-prob)
 
 Frames: anchors and truth are in Gazebo ENU; PX4 gets NED (n = y - pad_y, e = x - pad_x,
-d = -(z - z0)), where pad = launch_pad_enu from the ground-truth JSON ((0,0) in factory_v2,
-(8,12) in factory_v3) and z0 = the drone's height on the pad at start, so PX4's local origin = the H pad.
+d = -(z - z0)), where pad = launch_pad_enu from the ground-truth JSON ((8,12) in
+factory_v3) and z0 = the drone's height on the pad at start, so PX4's local origin = the H pad.
 
 The script also answers PX4's TIMESYNC requests (needed for correct timestamps) and
 sets the EKF global origin once, so AUTO.LAND works without GPS.
@@ -32,10 +32,7 @@ import json
 import math
 import os
 import random
-import re
-import subprocess
 import sys
-import threading
 import time
 import xml.etree.ElementTree as ET
 from datetime import datetime
@@ -48,41 +45,7 @@ M = mavutil.mavlink
 os.environ.setdefault("GZ_IP", "127.0.0.1")
 NAN = float("nan")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "teleop"))
-from gz_truth import SimClock               # noqa: E402
-from vision_link import PORT_STATUS, PORT_VEL, Link, Motion, camera_now   # noqa: E402
-
-
-# ------------------------------------------------------------------ Gazebo truth
-class TruthReader:
-    """Streams /world/<w>/dynamic_pose/info (text) and keeps the latest model position."""
-
-    def __init__(self, world, model):
-        self.model, self.pos, self.t = model, None, 0.0
-        self.clock = SimClock()
-        self.topic = f"/world/{world}/dynamic_pose/info"
-        self.proc = subprocess.Popen(["gz", "topic", "-e", "-t", self.topic],
-                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
-        threading.Thread(target=self._run, daemon=True).start()
-
-    def _run(self):
-        name, in_pos, p = None, False, None
-        num = re.compile(r"^\s*([xyz]):\s*(-?[\d.eE+-]+)")
-        for line in self.proc.stdout:
-            s = line.strip()
-            self.clock.feed(s)
-            if s.startswith("name:"):
-                name = s.split(":", 1)[1].strip().strip('"')
-            elif s.startswith("position {"):
-                in_pos, p = True, {"x": 0.0, "y": 0.0, "z": 0.0}   # protobuf text omits zeros
-            elif in_pos and (m := num.match(s)):
-                p[m.group(1)] = float(m.group(2))
-            elif in_pos and s == "}":
-                in_pos = False
-                if name == self.model:
-                    self.pos, self.t = (p["x"], p["y"], p["z"]), time.time()
-
-    def close(self):
-        self.proc.terminate()
+from gz_truth import TruthReader            # noqa: E402
 
 
 # ------------------------------------------------------------------ real measured errors
@@ -221,74 +184,12 @@ def world_origin(world_file):
     return lat, lon, alt
 
 
-# ------------------------------------------------------------------ camera takes over near a board
-class VisionTracker(threading.Thread):
-    """Near a board, the drone camera becomes the position sensor: each clean detection of the board
-    (all 12 bolts, good fit, within `near` m) + the board's surveyed position = absolute drone position,
-    accurate to a few cm. Far from every board the camera grabber is paused (no CPU cost)."""
-
-    def __init__(self, world, boards, pad, z0, near, get_pos, clock):
-        super().__init__(daemon=True)
-        self.world, self.boards, self.pad, self.z0, self.near, self.get_pos = world, boards, pad, z0, near, get_pos
-        self.clock = clock
-        self.fix, self.n_ok, self.n_rej, self.error = None, 0, 0, None
-
-    def run(self):
-        try:
-            sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "teleop"))
-            import board_align as ba
-            from live_view import FrameSource
-            from teleop_mav import find_image_topic
-        except Exception as err:                                   # noqa: BLE001
-            self.error = f"vision disabled: {err}"
-            return
-        src = None
-        while True:
-            pos = self.get_pos()                                   # current UWB position (ENU)
-            board = None
-            if pos is not None:
-                near = [(math.hypot(b["center_enu"][0] - pos[0], b["center_enu"][1] - pos[1]), b) for b in self.boards]
-                dist, b = min(near, key=lambda x: x[0])
-                board = b if dist < 4.0 else None
-            if board is None:
-                if src:
-                    src.paused = True
-                time.sleep(0.2)
-                continue
-            if src is None:
-                topic = find_image_topic(self.world)
-                if not topic:
-                    time.sleep(1.0)
-                    continue
-                src = FrameSource(topic)
-            src.paused = False
-            img = src.get()
-            if img is None:
-                time.sleep(0.01)
-                continue
-            # when the photo was TAKEN (Gazebo stamp), not when it arrived (~0.3 s later)
-            t_cap = self.clock.to_wall(src.stamp) or src.t_recv - 0.3
-            det = ba.detect(img)
-            if not det or det["distance_m"] > self.near or det["reproj_px"] > 3 \
-                    or ba.bolts_in_view(det)["bolts_visible"] != 12:
-                time.sleep(0.05)
-                continue
-            cam, yaw = ba.camera_pose_world(det, board)
-            body = ba.drone_from_camera(cam, yaw)
-            if math.hypot(body[0] - pos[0], body[1] - pos[1]) > 1.0:   # implausible vs UWB: wrong detection?
-                self.n_rej += 1
-                continue
-            self.fix = (t_cap, body[1] - self.pad[1], body[0] - self.pad[0], -(body[2] - self.z0), board["key"])
-            self.n_ok += 1
-            time.sleep(0.05)                                       # <= ~10 Hz is plenty
-
-
 def main():
     ap = argparse.ArgumentParser(description="Virtual UWB positioning for PX4 SITL")
     ap.add_argument("--url", default="udpin:0.0.0.0:14030",
                     help="MAVLink link to PX4. Default: SITL's 3rd MAVLink instance (onboard, remote port 14030), "
                          "so teleop/mission can keep using 14540")
-    ap.add_argument("--world", default="factory_v2")
+    ap.add_argument("--world", default="factory_v3")
     ap.add_argument("--model", default="x500_mono_cam_0")
     ap.add_argument("--ground-truth", default=None, help="default: ~/capstone_sim/world_gen/<world>_ground_truth.json")
     ap.add_argument("--world-file", default=None, help="default: ~/PX4-Autopilot/Tools/simulation/gz/worlds/<world>.sdf")
@@ -309,9 +210,6 @@ def main():
     ap.add_argument("--vgate", type=float, default=0.8,
                     help="a fix whose height is further than this (m) from the recent median is sent with a huge "
                          "vertical uncertainty, so PX4 ignores its height")
-    ap.add_argument("--vision", action="store_true",
-                    help="near a board, the camera replaces UWB for the horizontal position (board = landmark)")
-    ap.add_argument("--vision-near", type=float, default=1.6, help="camera takes over within this distance (m)")
     ap.add_argument("--rate", type=float, default=30.0, help="Hz (PX4 wants >= 30)")
     ap.add_argument("--sigma", type=float, default=0.05, help="range noise, m (1 sigma)")
     ap.add_argument("--nlos-prob", type=float, default=0.02)
@@ -328,7 +226,7 @@ def main():
     gt = json.loads(Path(a.ground_truth).expanduser().read_text())
     anchors = gt.get("uwb_anchors")
     if not anchors:
-        sys.exit("No 'uwb_anchors' in the ground-truth JSON. Re-run gen_factory_v2.py (it adds them).")
+        sys.exit("No 'uwb_anchors' in the ground-truth JSON. Re-run gen_factory_v3.py (it adds them).")
     print(f"{len(anchors)} anchors: " + ", ".join(f"{x['name']}{tuple(x['pos'])}" for x in anchors))
     pad_x, pad_y = gt.get("launch_pad_enu", [0.0, 0.0, 0.0])[:2]          # PX4 local origin (ENU)
 
@@ -370,23 +268,13 @@ def main():
         print(f"Barometer: replaying {len(baro)} s of real Pixhawk error (forward/backward loop) via SIM_BARO_OFF_P")
     t_baro, baro_err = 0.0, 0.0
     last_sent, keepalive = None, 0               # (t, n, e, d) of the last real fix; fills sent in 5 s
-    tracker, n_vis = None, 0
-    link, motion, cam_age = Link(PORT_VEL, PORT_STATUS), Motion(), []
-    boards = {b["key"]: b for b in gt["boards"]}
-    ev_src, ev_off, t_switch, last_out = "uwb", (0.0, 0.0), 0.0, None   # handover blending between sources
-    if a.vision:
-        tracker = VisionTracker(a.world, gt["boards"], (pad_x, pad_y), z0, a.vision_near,
-                                lambda: guess if guess else None, truth.clock)
-        tracker.start()
-        print(f"Vision: the camera takes over the horizontal position within {a.vision_near} m of a board")
-
     def set_baro_offset(pa):
         mav.mav.param_set_send(mav.target_system, mav.target_component, b"SIM_BARO_OFF_P", float(pa),
                                M.MAV_PARAM_TYPE_REAL32)
     with open(log_path, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["t", "true_n", "true_e", "true_alt", "uwb_n", "uwb_e", "uwb_alt", "err_m", "ranges_used", "fit_rms",
-                    "sent", "src", "out_n", "out_e"])
+                    "sent"])
         src = (f"REAL measured errors from {a.real_errors}"
                + (f" + extra noise sigma {a.extra_sigma} m, spikes {a.extra_nlos:.0%}, dropouts {a.extra_drop:.0%}"
                   if a.extra_sigma or a.extra_nlos or a.extra_drop else "") if a.real_errors else
@@ -414,19 +302,6 @@ def main():
                     baro_err = baro[i] + (baro[i + 1] - baro[i]) * (x - i)
                     set_baro_offset(-a.baro_pa_per_m * baro_err)        # reads e m too high -> lower pressure
                     t_baro = t0
-                # ---- camera fix moved forward to now (velocity from the mission); status back to the mission
-                for m in link.recv():
-                    motion.add(m["t"], m["vn"], m["ve"])
-                vf = tracker.fix if tracker else None
-                cam = camera_now(vf, motion, t0) if vf else None
-                if tracker:
-                    dist = None
-                    if cam:
-                        b = boards[vf[4]]
-                        nx, ny = b["outward_normal_enu"][:2]
-                        dist = (cam[1] + pad_x - b["center_enu"][0]) * nx + (cam[0] + pad_y - b["center_enu"][1]) * ny - 0.12
-                        cam_age.append(cam[3])
-                    link.send(t=t0, age=t0 - vf[0] if vf else 99.0, dist=dist)
                 # ---- measure + solve
                 p_true = truth.pos
                 ranges = model.measure(p_true)
@@ -444,7 +319,7 @@ def main():
                 if p is not None and not sent:                              # log the dropped spike too
                     w.writerow([f"{t0:.3f}", f"{p_true[1] - pad_y:.3f}", f"{p_true[0] - pad_x:.3f}", f"{p_true[2] - z0:.3f}",
                                 f"{p[1] - pad_y:.3f}", f"{p[0] - pad_x:.3f}", f"{p[2] - z0:.3f}",
-                                f"{math.dist(p, p_true):.3f}", used, f"{rms:.3f}", 0, "uwb", "", ""])
+                                f"{math.dist(p, p_true):.3f}", used, f"{rms:.3f}", 0])
                 if sent:
                     streak = 0
                     recent = (recent + [p])[-9:]
@@ -456,19 +331,6 @@ def main():
                     if zs and abs(p[2] - zs[len(zs) // 2]) > a.vgate:   # height spike: let PX4 ignore it
                         var_v, vspikes = 100.0, vspikes + 1
                     var_h = a.cov_h ** 2
-                    src_now = "uwb"
-                    un, ue = n, e                                        # raw UWB (logged as such)
-                    if cam:                          # camera sees the board: it takes over
-                        n, e = cam[0], cam[1]
-                        var_h = cam[2] ** 2                              # older photo -> less certain
-                        src_now = "vision"
-                        n_vis += 1
-                    if src_now != ev_src and last_out:                   # switch: continue from the last output,
-                        ev_off = (last_out[0] - n, last_out[1] - e)      # then fade the difference out (1.5 s)
-                        ev_src, t_switch = src_now, t0
-                    k = math.exp(-(t0 - t_switch) / 1.5)
-                    n, e = n + ev_off[0] * k, e + ev_off[1] * k
-                    last_out = (n, e)
                     cov = [NAN] * 21                                     # upper triangle of the 6x6 pose covariance
                     cov[0] = cov[6] = var_h                              # x, y
                     cov[11] = var_v                                      # z
@@ -480,8 +342,7 @@ def main():
                     err = math.dist(p, p_true)
                     errs.append(err)
                     w.writerow([f"{t0:.3f}", f"{p_true[1] - pad_y:.3f}", f"{p_true[0] - pad_x:.3f}", f"{p_true[2] - z0:.3f}",
-                                f"{un:.3f}", f"{ue:.3f}", f"{-d:.3f}", f"{err:.3f}", used, f"{rms:.3f}", 1, src_now,
-                                f"{n:.3f}", f"{e:.3f}"])
+                                f"{n:.3f}", f"{e:.3f}", f"{-d:.3f}", f"{err:.3f}", used, f"{rms:.3f}", 1])
                 # ---- keep-alive: in a gap (spikes dropped, missing ranges, Gazebo stall) re-send the last
                 # fix as very uncertain for up to 3 s, so PX4 never times out UWB (a restart resets the height)
                 if sent:
@@ -501,12 +362,8 @@ def main():
                           f"95% {errs[int(len(errs) * 0.95)] * 100:.1f} cm, max {errs[-1] * 100:.1f} cm "
                           f"({len(errs)} fixes sent, {rejected} spikes dropped, {vspikes} height spikes ignored)"
                           + (f" | baro error {baro_err:+.2f} m" if baro else "")
-                          + (f" | {keepalive} gap fills" if keepalive else "")
-                          + (f" | camera in charge {n_vis / max(1, len(errs)):.0%}" if tracker else "")
-                          + (f", photo age {sum(cam_age) / len(cam_age):.2f} s (max {max(cam_age):.2f})" if cam_age else "")
-                          + (f" | {tracker.error}" if tracker and tracker.error else ""), flush=True)
-                    errs, last_print, rejected, vspikes, keepalive, n_vis = [], t0, 0, 0, 0, 0
-                    cam_age = []
+                          + (f" | {keepalive} gap fills" if keepalive else ""), flush=True)
+                    errs, last_print, rejected, vspikes, keepalive = [], t0, 0, 0, 0
                 if time.time() - truth.t > 1.0:
                     print("  !! no fresh Gazebo pose for > 1 s", flush=True)
                 time.sleep(max(0.0, 1.0 / a.rate - (time.time() - t0)))
