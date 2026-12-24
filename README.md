@@ -4,6 +4,10 @@ PX4 SITL + Gazebo Harmonic simulation of an X500 quadcopter with a camera that
 inspects M12 bolts on three boards in a factory hall. Flight control runs over
 MAVLink (pymavlink), with no ROS needed.
 
+## Demo
+
+Simulation in PX4 + Gazebo (sped up). The drone visits three boards using simulated UWB positioning, photographs them and lands. OpenCV detects the board in the camera view; it is not steering the drone in this recording.
+
 ## Board detection
 
 ![OpenCV finding the real test board: outline, 12 bolts, distance and centre offset](docs/images/board_detection.jpg)
