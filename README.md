@@ -4,11 +4,13 @@ PX4 SITL + Gazebo Harmonic simulation of an X500 quadcopter with a camera that
 inspects M12 bolts on three boards in a factory hall. Flight control runs over
 MAVLink (pymavlink), with no ROS needed.
 
-## Photos
+## Board detection
 
-| Physical test board | Simulated board (same dimensions) |
-|---|---|
-| ![Physical board](docs/images/real_board.jpg) | ![Simulated board](docs/images/sim_board_drawing.png) |
+![OpenCV finding the real test board: outline, 12 bolts, distance and centre offset](docs/images/board_detection.jpg)
+
+The same OpenCV detector the simulated drone uses, tested here on the real board with a hand-held setup
+(`tools/webcam_align.py`). Green outline = detected board, magenta circles = expected positions of the 12 bolts,
+red dot = image centre, green dot = board centre. The offset between the two dots tells the drone how to move.
 
 ## Contents
 
@@ -21,8 +23,8 @@ MAVLink (pymavlink), with no ROS needed.
 | `uwb/virtual_uwb.py` | Simulated UWB positioning (4 anchors, 1 tag) replacing GPS: see `uwb/README.md` |
 
 ### Inspection boards
-White plate 250 × 100 mm, 2 × 6 M12 bolts at 40 mm pitch, red bar on the left edge.
-Bolts are numbered 01–06 (top row) and 07–12 (bottom row), counted from the red bar.
+White plate 250 × 100 mm, 2 × 6 M12 bolts at 40 mm pitch, yellow bar in the middle with a short tab
+pointing to the board's left. Bolts are numbered 01–06 (top row) and 07–12 (bottom row), left to right.
 
 | Board | Gazebo ENU (x, y, z) | Faces |
 |---|---|---|
